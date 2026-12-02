@@ -1,0 +1,2 @@
+Members: Nao Joy, Will Hu, Sarah Oh
+Description: This is a vPython program that's meant to be a playable ping pong game. There will be physics to simulate ball spin and there will be different AI opponents to play against.
