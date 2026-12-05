@@ -1,2 +1,4 @@
-Members: Nao Joy, Will Hu, Sarah Oh
+Members: Nao Joy, Will Hu, Sarah Oh, Mohamed Farah
 Description: This is a vPython program that's meant to be a playable ping pong game. There will be physics to simulate ball spin and there will be different AI opponents to play against.
+
+We will build a playable 3D ping pong game in VPython with realistic physics and computer-controlled opponents. Our minimal working version will have a table, net, paddle(s), and a ball with gravity, table bounces, and paddle collisions, where the player controls one paddle and a simple AI returns the ball, with scorekeeping. Our ambitious goals are to model ball spin using the Magnus effect so topspin, backspin, and sidespin curve the ball and alter its bounces, and to create multiple AI opponents of increasing difficulty, from a slow beginner to an advanced player.
