@@ -55,7 +55,7 @@ def make_table(length = 2.74, width = 1.525, thickness = 0.03, table_color = vec
     table.right_x = length / 2.0
     table.back_z = -width / 2.0
     table.front_z = width / 2.0
-    table.restitution = restitution
+    table.bounciness = bounciness
     return table
 
 def make_net(table, net_height = 0.1525, overhang = 0.15, net_color = color.white, opacity = 0.75):
