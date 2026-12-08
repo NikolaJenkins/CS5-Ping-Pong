@@ -190,7 +190,13 @@ while True:
 
     # +++ End of COLLISIONS
 
-
+    # Rule restraints
+    if isoutofBounds(ball) == True and ball.pos.x > 0:
+        ball.pos = vec(-1.38, 0.15, 0)
+        ball.vel = vec(1, 0, 0)
+    elif isoutofBounds(ball) == True and ball.pos.x < 0:
+        ball.pos = vec(1.38, 0.15, 0)
+        ball.vel = vec(-1, 0, 0)
 
 # +++ Start of EVENT-HANDLING section--separate functions for
 #                                keypresses and mouse clicks...
@@ -276,6 +282,13 @@ def bounce(ball, bounciness = 0.88):
         ball.vel.y *= (-bounciness)
     else:
         ball.vel.y = 0
+
+def isoutofBounds(ball):
+    """Checks if the ball is out of the bounds of the table"""
+    if abs(ball.pos.y - table.pos.y) > 0:
+        return False
+    else:
+        return True
 
 #def paddle_bounce(ball, paddle, res_coef):
 #    """Paddle collisions!
