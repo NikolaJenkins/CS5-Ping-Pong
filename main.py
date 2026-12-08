@@ -63,18 +63,52 @@ def make_paddle(color_name = "blue", pos = vec(0, 0.15, 0), normal = vec(1, 0, 0
     paddle.vel = vec(0, 0, 0)
     paddle.normal = normal           # direction the paddle face points
     return paddle
-    
-def make_ball(start_random = False, vertical_velocity = 10, table, side = "blue"):
-    if start_random:
-        rand_pos = 
-        if side == "blue":
-            start_pos = vec(-1.38, 0.15, 0)
-        else:
-            start_pos = vec(1.38, 0.15, 0)
-    
-    ball = sphere(size = .04 * vec(1, 1, 1),
-                          pos = start_pos,
-                          color = color.orange)
+
+#def make_ball(start_random = False, vertical_velocity = 10, table, side = "blue"):
+#    if start_random:
+#        rand_pos =
+#        if side == "blue":
+#            start_pos = vec(-1.38, 0.15, 0)
+#        else:
+#            start_pos = vec(1.38, 0.15, 0)
+#
+#    ball = sphere(size = .04 * vec(1, 1, 1),
+#                          pos = start_pos,
+#                          color = color.orange)
+
+def make_net(table, net_height = 0.1525, overhang = 0.15, net_color = color.white, opacity = 0.75):
+    """creates a net across the middle of the table (x=0) and returns it"""
+    full_width = table.width + overhang
+    net = box(pos = vec(0, table.top_y + net_height / 2.0, 0),
+              size = vec(0.02, net_height, full_width),
+              color = net_color,
+              opacity = opacity)
+    net.height = net_height
+    net.top_y = table.top_y + net_height
+    net.x = 0.0
+    net.half_thickness = 0.01
+    net.half_width = full_width / 2.0
+    return net
+
+def make_ball(vel = vec(1.3, 0.2, 0.25), vertical_velocity = 10, side = "blue"):
+    """makes a ping pong ball with velocity, mass, and velocity fields"""
+#    if start_random:
+#        rand_offset = 0.9 * table.width * random()
+#        if side == "blue":
+#            start_pos = vec(-1.38, 0.15, -(0.9 * table.width / 2) + rand_offset)
+#        else:
+#            start_pos = vec(1.38, 0.15, -(0.9 * table.width / 2) + rand_offset)
+    if side == "blue":
+        start_pos = vec(-1.38, 0.15, 0)
+    else:
+        start_pos = vec(1.38, 0.15, 0)
+    ball = sphere(pos = start_pos,
+                  radius = 0.02,
+                  color = color.white)
+    ball.radius = 0.02
+    ball.mass = 0.0027
+    ball.vel = vel
+    return ball
 
 
 # to show the objects
@@ -87,16 +121,7 @@ paddle_right = make_paddle("red", pos = vec(1.4, 0.15, 0), normal = vec(-1, 0, 0
 ground = box(size = vec(20, 1, 20),
              pos = vec(0, -1, 0),
              color = .4*vec(1, 1, 1))
-
-# Create two walls, also boxes
-#
-
-# Create a ball that we will be able to control
-#
-ball = sphere(size = 0.04*vec(1, 1, 1),  # Ball is an object of class sphere
-              color = vec(0.8, 0.5, 0.0)
-              )
-ball.vel = vec(0, 0, 0)                 # This is its initial velocity
+ball = make_ball(vel = vec(0, 0, 0), True, 0, table)
 
 
 # +++ end of OBJECT_CREATION section
@@ -205,5 +230,3 @@ def bounce(ball, res_coef = 1):
         ball.vel.y *= (-res_coef)
     else:
         ball.vel.y = 0
-        
-
