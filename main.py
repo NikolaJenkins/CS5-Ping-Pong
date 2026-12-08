@@ -77,13 +77,17 @@ def make_paddle(color_name = "blue", pos = vec(0, 0.15, 0), normal = vec(1, 0, 0
     """makes a paddle and returns it
        color_name is "blue", "red", or "orange" (heavier = more mass).
     """
-    paddle = box(pos = pos, size = vec(0.02, 0.15, 0.15),
-                 color = paddle_color[color_name])
+    spec = paddle_specs.get(color_name, paddle_specs["blue"])
+    paddle = box(pos = pos,
+                 size = vec(0.02, 0.15, 0.15),
+                 color = spec["color"])
     paddle.color_name = color_name
-    paddle.weight = paddle_weight[color_name]
-    paddle.mass = paddle.weight/1000.0
+    paddle.weight = spec["weight"]
+    paddle.mass = paddle.weight / 1000.0
+    paddle.bounciness = spec["bounciness"]
+    paddle.spin_factor = spec["spin_factor"]
     paddle.vel = vec(0, 0, 0)
-    paddle.normal = normal           # direction the paddle face points
+    paddle.normal = norm(normal)     # Direction the paddle face points
     return paddle
 
 #def make_ball(start_random = False, vertical_velocity = 10, table, side = "blue"):
@@ -97,20 +101,6 @@ def make_paddle(color_name = "blue", pos = vec(0, 0.15, 0), normal = vec(1, 0, 0
 #    ball = sphere(size = .04 * vec(1, 1, 1),
 #                          pos = start_pos,
 #                          color = color.orange)
-
-def make_net(table, net_height = 0.1525, overhang = 0.15, net_color = color.white, opacity = 0.75):
-    """creates a net across the middle of the table (x=0) and returns it"""
-    full_width = table.width + overhang
-    net = box(pos = vec(0, table.top_y + net_height / 2.0, 0),
-              size = vec(0.02, net_height, full_width),
-              color = net_color,
-              opacity = opacity)
-    net.height = net_height
-    net.top_y = table.top_y + net_height
-    net.x = 0.0
-    net.half_thickness = 0.01
-    net.half_width = full_width / 2.0
-    return net
 
 def make_ball(vel = vec(1.3, 0.2, 0.25), vertical_velocity = 10, side = "blue"):
     """makes a ping pong ball with velocity, mass, and velocity fields"""
