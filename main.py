@@ -162,14 +162,40 @@ while True:
     # +++ Start of PHYSICS UPDATES -- update all positions here, every time step
 
     ball.pos = ball.pos + ball.vel*dt       # Update the ball's position
+    paddle_left.pos = paddle_left.pos + paddle_left.vel * dt   # update the paddle's position
+
+    # Apply gravity while airborne
+    ball.vel.y -= GRAVITY * dt
 
     # +++ End of PHYSICS UPDATES -- be sure new objects are updated appropriately!
     if ball.pos.y > 0:
         ball.vel.y -= GRAVITY * dt
     else:
         bounce(ball, 0.75)
-
     # +++ Start of COLLISIONS -- check for collisions & do the "right" thing
+    
+    on_table_x = (table.left_x - ball.radius) <= ball.pos.x <= (table.right_x + ball.radius)
+    on_table_z = (table.back_z - ball.radius) <= ball.pos.z <= (table.front_z + ball.radius)
+    table_surface_y = table.top_y + ball.radius
+
+    # Table surface collision (linear plane at y = table.top_y)
+    if on_table_x and on_table_z and ball.pos.y <= table_surface_y and ball.vel.y < 0:
+        ball.pos.y = table_surface_y
+        bounce(ball, table.bounciness)
+
+    # Net collision
+    within_net_z = abs(ball.pos.z) <= (net.half_width + ball.radius)
+    below_net_top = ball.pos.y <= (net.top_y + ball.radius) and ball.pos.y >= table.top_y
+    if within_net_z and below_net_top and abs(ball.pos.x - net.x) <= (net.half_thickness + ball.radius):
+        if ball.pos.x >= net.x:
+            ball.pos.x = net.x + net.half_thickness + ball.radius
+        else:
+            ball.pos.x = net.x - net.half_thickness - ball.radius
+        ball.vel.x *= -0.6
+
+    # Paddle collisions
+    paddle_bounce(ball, paddle_left)
+    paddle_bounce(ball, paddle_right)
 
     # +++ End of COLLISIONS
 
@@ -187,16 +213,18 @@ def keydown_fun(event):
 
     amount = 0.42               # "Strength" of the keypress's velocity changes
     if key == 'up' or key in 'wWiI':
-        paddle.vel = paddle.vel + vec(0, 0, -amount)
+        paddle_left.vel = paddle_left.vel + vec(0, 0, -amount)
     elif key == 'left' or key in 'aAjJ':
-        paddle.vel = paddle.vel + vec(-amount, 0, 0)
+        paddle_left.vel = paddle_left.vel + vec(-amount, 0, 0)
     elif key == 'down' or key in 'sSkK':
-        paddle.vel = paddle.vel + vec(0, 0, amount)
+        paddle_left.vel = paddle_left.vel + vec(0, 0, amount)
     elif key == 'right' or key in "dDlL":
-        paddle.vel = paddle.vel + vec(amount, 0, 0)
+        paddle_left.vel = paddle_left.vel + vec(amount, 0, 0)
     elif key in ' rR':
-        paddle.vel = vec(0, 0, 0) # Reset! via R or the spacebar, " "
-        paddle.pos = vec(0, 0, 0)
+        paddle_left.vel = vec(0, 0, 0)
+        paddle_left.pos = vec(-1.4, 0.15, 0)
+        ball.vel = vec(1.2, 0.4, 0.1)
+        ball.pos = vec(-1.2, 0.25, 0)
 
 def click_fun(event):
     """This function is called each time the mouse is clicked."""
@@ -217,9 +245,48 @@ def choice(L):
 def randint(low, hi):
     """Implements Python's randint using the random() function.
        returns an int from low to hi _inclusive_ (so, it's not 100% Pythonic)Web VPython 3.2
-# for Trinket glowscript, you need the line    GlowScript 3.2 VPython
+    """
+    # for Trinket glowscript, you need the line    GlowScript 3.2 VPython
+    if hi < low:
+        low, hi = hi, low
+    LEN = int(hi) - int(low) + 1.
+    randvalue = LEN*random() + int(low)
+    return int(randvalue)
 
+def randcolor():
+    """Returns a vector of (r, g, b) random from 0.0 to 1.0."""
+    r = random()
+    g = random()
+    b = random()
+    return vec(r, g, b)
 
+def paddle_bounce(ball, paddle, bounciness = None):
+    """Paddle collision using momentum transfer and bounciness."""
+    if bounciness is None:
+        bounciness = paddle.bounciness
+
+    half_x = max(paddle.size.x / 2.0, 0.02)
+    half_y = paddle.size.y / 2.0
+    half_z = paddle.size.z / 2.0
+
+    hit_x = abs(ball.pos.x - paddle.pos.x) <= (half_x + ball.radius)
+    hit_y = abs(ball.pos.y - paddle.pos.y) <= (half_y + ball.radius)
+    hit_z = abs(ball.pos.z - paddle.pos.z) <= (half_z + ball.radius)
+
+    if hit_x and hit_y and hit_z:
+        # Push ball outside the paddle face along the paddle's normal direction
+        sign = 1.0 if (ball.pos.x - paddle.pos.x) >= 0 else -1.0
+        ball.pos.x = paddle.pos.x + sign * (half_x + ball.radius)
+        ball.vel = (paddle.vel * paddle.mass + ball.vel * ball.mass + paddle.mass * bounciness * (paddle.vel - ball.vel)) / (paddle.mass + ball.mass)
+
+def bounce(ball, bounciness = 0.88):
+    """Vertical bounce helper using a bounciness coefficient."""
+    if abs(ball.vel.y) > 0.1:
+        ball.vel.y *= (-bounciness)
+    else:
+        ball.vel.y = 0
+
+"""
 #
 # game_starter.py
 #
