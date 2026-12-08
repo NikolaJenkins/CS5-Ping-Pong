@@ -26,13 +26,18 @@ def make_table():
     table.top_y = 0.0
     return table
 
-def make_net(table):
-    """creates a net across the middle of the table and returns it"""
-    net_height = 0.1525
+def make_net(table, net_height = 0.1525, overhang = 0.15, net_color = color.white, opacity = 0.75):
+    """creates a net across the middle of the table (x=0) and returns it"""
+    full_width = table.width + overhang
     net = box(pos = vec(0, table.top_y + net_height / 2.0, 0),
-              size = vec(0.02, net_height, table.width + 0.15),
-              color = color.white,
-              opacity = 0.75)
+              size = vec(0.02, net_height, full_width),
+              color = net_color,
+              opacity = opacity)
+    net.height = net_height
+    net.top_y = table.top_y + net_height
+    net.x = 0.0
+    net.half_thickness = 0.01
+    net.half_width = full_width / 2.0
     return net
 
 def make_paddle(color_name = "blue", pos = vec(0, 0.15, 0), normal = vec(1, 0, 0)):
