@@ -26,28 +26,36 @@ scene.height = 480
 # http://www.glowscript.org/docs/VPythonDocs/box.html
 #
 
-paddle_weight = {          # grams
-    "blue": 150,
-    "red": 175,
-    "orange": 200
-}
+# combined paddle_weight and paddle_color, added spin transfer and bounciness
 
-paddle_color = {
-    "blue": color.blue,
-    "red": color.red,
-    "orange": color.orange
+paddle_specs = {
+    # grams, bounciness, and spin transfer multiplier
+    "blue":   {"weight": 150, "bounciness": 0.90, "spin_factor": 1.15, "color": color.blue},
+    "red":    {"weight": 175, "bounciness": 0.85, "spin_factor": 1.00, "color": color.red},
+    "orange": {"weight": 200, "bounciness": 0.80, "spin_factor": 0.85, "color": color.orange},
 }
 
 
-def make_table():
-    """makes table and returns it w/ playing surface at y = 0
+def make_table(length = 2.74, width = 1.525, thickness = 0.03, table_color = vec(0.0, 0.4, 0.2), bounciness = 0.88):
+    """Creates a ping pong table with its playing surface at y = 0.
+       Returns a box object with boundary and bounce metadata attached.
     """
-    table = box(pos = vec(0, -0.015, 0),
-                size = vec(2.74, 0.03, 1.525),
-                color = vec(0.0, 0.4, 0.2))
-    table.length = 2.74
-    table.width = 1.525
-    table.top_y = 0.0
+    top_y = 0.0
+    table = box(pos = vec(0, top_y - thickness / 2.0, 0),
+                size = vec(length, thickness, width),
+                color = table_color)
+    # Center dividing line along the length of the table
+    box(pos = vec(0, top_y + 0.0005, 0),
+        size = vec(length, 0.001, 0.005),
+        color = color.white)
+    table.length = length
+    table.width = width
+    table.top_y = top_y
+    table.left_x = -length / 2.0
+    table.right_x = length / 2.0
+    table.back_z = -width / 2.0
+    table.front_z = width / 2.0
+    table.restitution = restitution
     return table
 
 
