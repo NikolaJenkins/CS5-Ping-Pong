@@ -88,9 +88,12 @@ def make_paddle(color_name = "blue", pos = vec(0, 0.15, 0), normal = vec(1, 0, 0
     paddle.bounciness = spec["bounciness"]
     paddle.spin_factor = spec["spin_factor"]
     paddle.vel = vec(0, 0, 0)
-#    paddle.orientation = normal / norm(normal)     # Direction the paddle face points
+#    paddle.orientation = normal / norm(normal)     
+    # in make_paddle
+    paddle.normal = norm(normal) # Direction the paddle face points   #changed (new field, was only a commented-out line)
     return paddle
 
+#changed
 def make_ball(vertical_velocity = 10, side = "blue"):
     """makes a ping pong ball with velocity, mass, and velocity fields"""
 #    if start_random:
@@ -98,13 +101,14 @@ def make_ball(vertical_velocity = 10, side = "blue"):
 #        if side == "blue":
 #            start_pos = vec(-1.38, 0.15, -(0.9 * table.width / 2) + rand_offset)
 #        else:
-#            start_pos = vec(1.38, 0.15, -(0.9 * table.width / 2) + rand_offset)
+#            start_pos = vec(1.38, 0.15, -(0.9 * table.width / 2GF) + rand_offset)
+#   in make_ball  (the start values already have "was" comments)
     if side == "blue":
-        start_pos = vec(-1.38, 0.15, 0)
-        start_vel = vec(1, 0, 0)
+        start_pos = vec(-1.2, 0.3, 0)       # was vec(-1.38, 0.15, 0)
+        start_vel = vec(2.0, 0.5, 0)        # was vec(1, 0, 0)
     else:
-        start_pos = vec(1.38, 0.15, 0)
-        start_vel = vec(-1, 0, 0)
+        start_pos = vec(1.2, 0.3, 0)        # was vec(1.38, 0.15, 0)
+        start_vel = vec(-2.0, 0.5, 0)       # was vec(-1, 0, 0)
     ball = sphere(pos = start_pos,
                   radius = 0.02,
                   color = color.white)
@@ -124,7 +128,7 @@ paddle_right = make_paddle("red", pos = vec(1.4, 0.15, 0), normal = vec(-1, 0, 0
 ground = box(size = vec(20, 1, 20),
              pos = vec(0, -1, 0),
              color = .4*vec(1, 1, 1))
-ball = make_ball(True, 0, table)
+ball = make_ball(side = "blue")      # was make_ball(True, 0, table)
 net = make_net(table)
 
 
@@ -135,7 +139,7 @@ net = make_net(table)
 
 # Other constants
 #
-RATE = 30                # The number of times the while loop runs each second
+RATE = 200                # The number of times the while loop runs each second   #changed (was 30)
 dt = 1.0/(1.0*RATE)      # The time step each time through the while loop
 scene.autoscale = False  # Avoids changing the view automatically
 scene.forward = vec(0, -3, -2)  # Ask for a bird's-eye view of the scene...
@@ -158,12 +162,13 @@ while True:
     # Apply gravity while airborne
     ball.vel.y -= GRAVITY * dt
 
-    # +++ End of PHYSICS UPDATES -- be sure new objects are updated appropriately!
+    # removed: second gravity/bounce block (it applied gravity twice and bounced anywhere low)   #changed
+    """here it is:     
     if ball.pos.y > table.pos.y + ball.radius:
         ball.vel.y -= GRAVITY * dt
     else:
         bounce(ball, 0.75)
-    # +++ Start of COLLISIONS -- check for collisions & do the "right" thing
+    # +++ Start of COLLISIONS -- check for collisions & do the "right" thing"""
 
     on_table_x = (table.left_x - ball.radius) <= ball.pos.x <= (table.right_x + ball.radius)
     on_table_z = (table.back_z - ball.radius) <= ball.pos.z <= (table.front_z + ball.radius)
