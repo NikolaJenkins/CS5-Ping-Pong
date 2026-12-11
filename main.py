@@ -11,11 +11,11 @@ Web VPython 3.2
 #
 
 scene.bind('keydown', keydown_fun)     # Function for key presses
+scene.bind('keyup', keyup_fun)         # Function for key releases   #changed (new line)
 scene.bind('click', click_fun)         # Function for mouse clicks
 scene.background = 0.8*vec(1, 1, 1)    # Light gray (0.8 out of 1.0)
 scene.width = 640                      # Make the 3D canvas larger
 scene.height = 480
-
 
 # +++ start of OBJECT_CREATION section
 # These functions create "container" objects, called "compounds"
@@ -88,9 +88,12 @@ def make_paddle(color_name = "blue", pos = vec(0, 0.15, 0), normal = vec(1, 0, 0
     paddle.bounciness = spec["bounciness"]
     paddle.spin_factor = spec["spin_factor"]
     paddle.vel = vec(0, 0, 0)
-#    paddle.orientation = normal / norm(normal)     # Direction the paddle face points
+#    paddle.orientation = normal / norm(normal)     
+    # in make_paddle
+    paddle.normal = norm(normal) # Direction the paddle face points   #changed (new field, was only a commented-out line)
     return paddle
 
+#changed
 def make_ball(vertical_velocity = 10, side = "blue"):
     """makes a ping pong ball with velocity, mass, and velocity fields"""
 #    if start_random:
@@ -98,13 +101,14 @@ def make_ball(vertical_velocity = 10, side = "blue"):
 #        if side == "blue":
 #            start_pos = vec(-1.38, 0.15, -(0.9 * table.width / 2) + rand_offset)
 #        else:
-#            start_pos = vec(1.38, 0.15, -(0.9 * table.width / 2) + rand_offset)
+#            start_pos = vec(1.38, 0.15, -(0.9 * table.width / 2GF) + rand_offset)
+#   in make_ball  (the start values already have "was" comments)
     if side == "blue":
-        start_pos = vec(-1.38, 0.15, 0)
-        start_vel = vec(1, 0, 0)
+        start_pos = vec(-1.2, 0.3, 0)       # was vec(-1.38, 0.15, 0)
+        start_vel = vec(2.0, 0.5, 0)        # was vec(1, 0, 0)
     else:
-        start_pos = vec(1.38, 0.15, 0)
-        start_vel = vec(-1, 0, 0)
+        start_pos = vec(1.2, 0.3, 0)        # was vec(1.38, 0.15, 0)
+        start_vel = vec(-2.0, 0.5, 0)       # was vec(-1, 0, 0)
     ball = sphere(pos = start_pos,
                   radius = 0.02,
                   color = color.white)
@@ -124,7 +128,7 @@ paddle_right = make_paddle("red", pos = vec(1.4, 0.15, 0), normal = vec(-1, 0, 0
 ground = box(size = vec(20, 1, 20),
              pos = vec(0, -1, 0),
              color = .4*vec(1, 1, 1))
-ball = make_ball(True, 0, table)
+ball = make_ball(side = "blue")      # was make_ball(True, 0, table)
 net = make_net(table)
 
 
@@ -135,7 +139,7 @@ net = make_net(table)
 
 # Other constants
 #
-RATE = 30                # The number of times the while loop runs each second
+RATE = 200                # The number of times the while loop runs each second   #changed (was 30)
 dt = 1.0/(1.0*RATE)      # The time step each time through the while loop
 scene.autoscale = False  # Avoids changing the view automatically
 scene.forward = vec(0, -3, -2)  # Ask for a bird's-eye view of the scene...
@@ -148,22 +152,39 @@ while True:
 
     rate(RATE)                              # Maximum number of times per second
                                             # ..that the while loop runs
-
+    # smooth paddle movement: check which keys are held down right now   #changed (new block)
+    keys = keysdown()
+    paddle_speed = 1.5                      # meters per second
+    if 'w' in keys or 'W' in keys or 'i' in keys or 'I' in keys or 'up' in keys:
+        paddle_left.pos.z = paddle_left.pos.z - paddle_speed*dt
+    if 's' in keys or 'S' in keys or 'k' in keys or 'K' in keys or 'down' in keys:
+        paddle_left.pos.z = paddle_left.pos.z + paddle_speed*dt
+    if 'a' in keys or 'A' in keys or 'j' in keys or 'J' in keys or 'left' in keys:
+        paddle_left.pos.x = paddle_left.pos.x - paddle_speed*dt
+    if 'd' in keys or 'D' in keys or 'l' in keys or 'L' in keys or 'right' in keys:
+        paddle_left.pos.x = paddle_left.pos.x + paddle_speed*dt
     # +++ Start of PHYSICS UPDATES -- update all positions here, every time step
 
     ball.pos = ball.pos + ball.vel*dt       # Update the ball's position
     paddle_left.pos = paddle_left.pos + paddle_left.vel * dt   # update the paddle's position
     paddle_right.pos = paddle_right.pos + paddle_right.vel * dt
 
+    if paddle_left.pos.x > -0.1:                #changed (keeps paddle on player side)
+        paddle_left.pos.x = -0.1
+    if paddle_left.pos.x < -1.8:
+        paddle_left.pos.x = -1.8
+
+    
     # Apply gravity while airborne
     ball.vel.y -= GRAVITY * dt
 
-    # +++ End of PHYSICS UPDATES -- be sure new objects are updated appropriately!
+    # removed: second gravity/bounce block (it applied gravity twice and bounced anywhere low)   #changed
+    """here it is:     
     if ball.pos.y > table.pos.y + ball.radius:
         ball.vel.y -= GRAVITY * dt
     else:
         bounce(ball, 0.75)
-    # +++ Start of COLLISIONS -- check for collisions & do the "right" thing
+    # +++ Start of COLLISIONS -- check for collisions & do the "right" thing"""
 
     on_table_x = (table.left_x - ball.radius) <= ball.pos.x <= (table.right_x + ball.radius)
     on_table_z = (table.back_z - ball.radius) <= ball.pos.z <= (table.front_z + ball.radius)
@@ -190,12 +211,30 @@ while True:
 
     # +++ End of COLLISIONS
 
-
+    # Rule restraints (vectors updated)
+    if isoutofBounds(ball) == True and ball.pos.x > 0:
+        ball.pos = vec(-1.2, 0.3, 0)        # was vec(-1.38, 0.15, 0)
+        ball.vel = vec(2.0, 0.5, 0)         # was vec(1, 0, 0)
+    elif isoutofBounds(ball) == True and ball.pos.x < 0:
+        ball.pos = vec(1.2, 0.3, 0)         # was vec(1.38, 0.15, 0)
+        ball.vel = vec(-2.0, 0.5, 0)        # was vec(-1, 0, 0)
 
 # +++ Start of EVENT-HANDLING section--separate functions for
 #                                keypresses and mouse clicks...
 
 def keydown_fun(event):
+    """This function is called each time a key is pressed."""
+    # ball.color = randcolor()  # This turns out to be very distracting!
+    key = event.key
+    ri = randint(0, 10)
+    print("key:", key, ri)      # Prints the key pressed--caps only...
+
+    if key in ' rR':            # was elif; the movement branches now live in the while loop
+        paddle_left.vel = vec(0, 0, 0)
+        paddle_left.pos = vec(-1.4, 0.15, 0)
+        ball.vel = vec(1.2, 0.4, 0.1)
+        ball.pos = vec(-1.2, 0.25, 0)
+'''def keydown_fun(event): #old keydown_fun()
     """This function is called each time a key is pressed."""
     # ball.color = randcolor()  # This turns out to be very distracting!
     key = event.key
@@ -215,7 +254,15 @@ def keydown_fun(event):
         paddle_left.vel = vec(0, 0, 0)
         paddle_left.pos = vec(-1.4, 0.15, 0)
         ball.vel = vec(1.2, 0.4, 0.1)
-        ball.pos = vec(-1.2, 0.25, 0)
+        ball.pos = vec(-1.2, 0.25, 0)'''
+
+
+
+#changed (new function)
+def keyup_fun(event):
+    """This function is called each time a key is released."""
+    paddle_left.vel = vec(0, 0, 0)
+
 
 def click_fun(event):
     """This function is called each time the mouse is clicked."""
