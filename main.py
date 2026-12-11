@@ -11,11 +11,11 @@ Web VPython 3.2
 #
 
 scene.bind('keydown', keydown_fun)     # Function for key presses
+scene.bind('keyup', keyup_fun)         # Function for key releases   #changed (new line)
 scene.bind('click', click_fun)         # Function for mouse clicks
 scene.background = 0.8*vec(1, 1, 1)    # Light gray (0.8 out of 1.0)
 scene.width = 640                      # Make the 3D canvas larger
 scene.height = 480
-
 
 # +++ start of OBJECT_CREATION section
 # These functions create "container" objects, called "compounds"
@@ -152,13 +152,29 @@ while True:
 
     rate(RATE)                              # Maximum number of times per second
                                             # ..that the while loop runs
-
+    # smooth paddle movement: check which keys are held down right now   #changed (new block)
+    keys = keysdown()
+    paddle_speed = 1.5                      # meters per second
+    if 'w' in keys or 'W' in keys or 'i' in keys or 'I' in keys or 'up' in keys:
+        paddle_left.pos.z = paddle_left.pos.z - paddle_speed*dt
+    if 's' in keys or 'S' in keys or 'k' in keys or 'K' in keys or 'down' in keys:
+        paddle_left.pos.z = paddle_left.pos.z + paddle_speed*dt
+    if 'a' in keys or 'A' in keys or 'j' in keys or 'J' in keys or 'left' in keys:
+        paddle_left.pos.x = paddle_left.pos.x - paddle_speed*dt
+    if 'd' in keys or 'D' in keys or 'l' in keys or 'L' in keys or 'right' in keys:
+        paddle_left.pos.x = paddle_left.pos.x + paddle_speed*dt
     # +++ Start of PHYSICS UPDATES -- update all positions here, every time step
 
     ball.pos = ball.pos + ball.vel*dt       # Update the ball's position
     paddle_left.pos = paddle_left.pos + paddle_left.vel * dt   # update the paddle's position
     paddle_right.pos = paddle_right.pos + paddle_right.vel * dt
 
+    if paddle_left.pos.x > -0.1:                #changed (keeps paddle on player side)
+        paddle_left.pos.x = -0.1
+    if paddle_left.pos.x < -1.8:
+        paddle_left.pos.x = -1.8
+
+    
     # Apply gravity while airborne
     ball.vel.y -= GRAVITY * dt
 
@@ -195,18 +211,30 @@ while True:
 
     # +++ End of COLLISIONS
 
-    # Rule restraints
+    # Rule restraints (vectors updated)
     if isoutofBounds(ball) == True and ball.pos.x > 0:
-        ball.pos = vec(-1.38, 0.15, 0)
-        ball.vel = vec(1, 0, 0)
+        ball.pos = vec(-1.2, 0.3, 0)        # was vec(-1.38, 0.15, 0)
+        ball.vel = vec(2.0, 0.5, 0)         # was vec(1, 0, 0)
     elif isoutofBounds(ball) == True and ball.pos.x < 0:
-        ball.pos = vec(1.38, 0.15, 0)
-        ball.vel = vec(-1, 0, 0)
+        ball.pos = vec(1.2, 0.3, 0)         # was vec(1.38, 0.15, 0)
+        ball.vel = vec(-2.0, 0.5, 0)        # was vec(-1, 0, 0)
 
 # +++ Start of EVENT-HANDLING section--separate functions for
 #                                keypresses and mouse clicks...
 
 def keydown_fun(event):
+    """This function is called each time a key is pressed."""
+    # ball.color = randcolor()  # This turns out to be very distracting!
+    key = event.key
+    ri = randint(0, 10)
+    print("key:", key, ri)      # Prints the key pressed--caps only...
+
+    if key in ' rR':            # was elif; the movement branches now live in the while loop
+        paddle_left.vel = vec(0, 0, 0)
+        paddle_left.pos = vec(-1.4, 0.15, 0)
+        ball.vel = vec(1.2, 0.4, 0.1)
+        ball.pos = vec(-1.2, 0.25, 0)
+'''def keydown_fun(event): #old keydown_fun()
     """This function is called each time a key is pressed."""
     # ball.color = randcolor()  # This turns out to be very distracting!
     key = event.key
@@ -226,7 +254,15 @@ def keydown_fun(event):
         paddle_left.vel = vec(0, 0, 0)
         paddle_left.pos = vec(-1.4, 0.15, 0)
         ball.vel = vec(1.2, 0.4, 0.1)
-        ball.pos = vec(-1.2, 0.25, 0)
+        ball.pos = vec(-1.2, 0.25, 0)'''
+
+
+
+#changed (new function)
+def keyup_fun(event):
+    """This function is called each time a key is released."""
+    paddle_left.vel = vec(0, 0, 0)
+
 
 def click_fun(event):
     """This function is called each time the mouse is clicked."""
@@ -290,10 +326,15 @@ def bounce(ball, bounciness = 0.88):
 
 def isoutofBounds(ball):
     """Checks if the ball is out of the bounds of the table"""
+    return ball.pos.y < -0.3        # was: abs(ball.pos.y - table.pos.y) > 0 (always False)
+'''
+old isoutofBounds()
+def isoutofBounds(ball):
+    """Checks if the ball is out of the bounds of the table"""
     if abs(ball.pos.y - table.pos.y) > 0:
         return False
     else:
-        return True
+        return True'''
 
 #def paddle_bounce(ball, paddle, res_coef):
 #    """Paddle collisions!
