@@ -251,24 +251,24 @@ def randcolor():
     b = random()
     return vec(r, g, b)
 
-def paddle_bounce(ball, paddle, bounciness):
-    """Paddle collision using momentum transfer and bounciness."""
-    if bounciness is None:
-        bounciness = paddle.bounciness
-
-    half_x = max(paddle.size.x / 2.0, 0.02)
-    half_y = paddle.size.y / 2.0
-    half_z = paddle.size.z / 2.0
-
-    hit_x = abs(ball.pos.x - paddle.pos.x) <= (half_x + ball.radius)
-    hit_y = abs(ball.pos.y - paddle.pos.y) <= (half_y + ball.radius)
-    hit_z = abs(ball.pos.z - paddle.pos.z) <= (half_z + ball.radius)
-
-    if hit_x and hit_y and hit_z:
-        # Push ball outside the paddle face along the paddle's normal direction
-        sign = 1.0 if (ball.pos.x - paddle.pos.x) >= 0 else -1.0
-        ball.pos.x = paddle.pos.x + sign * (half_x + ball.radius)
-        ball.vel = (paddle.vel * paddle.mass + ball.vel * ball.mass + paddle.mass * bounciness * (paddle.vel - ball.vel)) / (paddle.mass + ball.mass)
+# def paddle_bounce(ball, paddle, bounciness):
+#     """Paddle collision using momentum transfer and bounciness."""
+#     if bounciness is None:
+#         bounciness = paddle.bounciness
+#
+#     half_x = max(paddle.size.x / 2.0, 0.02)
+#     half_y = paddle.size.y / 2.0
+#     half_z = paddle.size.z / 2.0
+#
+#     hit_x = abs(ball.pos.x - paddle.pos.x) <= (half_x + ball.radius)
+#     hit_y = abs(ball.pos.y - paddle.pos.y) <= (half_y + ball.radius)
+#     hit_z = abs(ball.pos.z - paddle.pos.z) <= (half_z + ball.radius)
+#
+#     if hit_x and hit_y and hit_z:
+#         # Push ball outside the paddle face along the paddle's normal direction
+#         sign = 1.0 if (ball.pos.x - paddle.pos.x) >= 0 else -1.0
+#         ball.pos.x = paddle.pos.x + sign * (half_x + ball.radius)
+#         ball.vel = (paddle.vel * paddle.mass + ball.vel * ball.mass + paddle.mass * bounciness * (paddle.vel - ball.vel)) / (paddle.mass + ball.mass)
 
 def bounce(ball, bounciness = 0.88):
     """Vertical bounce helper using a bounciness coefficient."""
@@ -277,14 +277,14 @@ def bounce(ball, bounciness = 0.88):
     else:
         ball.vel.y = 0
 
-#def paddle_bounce(ball, paddle, res_coef):
-#    """Paddle collisions!
-#       Ball must have a .vel field and a .pos field.
-#       Paddle must have a .vel field, a .pos field, and a .angle field
-#    """
-#    # start simple dude
-##    paddle_space = [paddle_pos - dot(paddle.size, paddle.normal) / 2, paddle_pos + dot(paddle.size, paddle.normal)]
-##    if mag(ball.pos - paddle.pos) < ball.radius:
-##        ball.vel = (paddle.vel * paddle.mass + ball.vel * ball.mas + paddle.mass * res_coef * (paddle.vel - ball.vel)) / (paddle.mass + ball.mass)
-#    if paddle.pos.z - paddle.width - ball.radius <= ball.pos.z <= paddle.pos.z + paddle.width + ball.radius and paddle.pos.y - paddle.height - ball.radius <= ball.pos.y <= paddle.pos.y + paddle.height + ball.radius and abs(paddle.pos.x - ball.pos.x) <= ball.radius:
-#        ball.vel.x *= -res_coef
+def paddle_bounce(ball, paddle, res_coef):
+   """Paddle collisions!
+      Ball must have a .vel field and a .pos field.
+      Paddle must have a .vel field, a .pos field, and a .angle field
+   """
+   # start simple dude
+#    paddle_space = [paddle_pos - dot(paddle.size, paddle.normal) / 2, paddle_pos + dot(paddle.size, paddle.normal)]
+#    if mag(ball.pos - paddle.pos) < ball.radius:
+#        ball.vel = (paddle.vel * paddle.mass + ball.vel * ball.mas + paddle.mass * res_coef * (paddle.vel - ball.vel)) / (paddle.mass + ball.mass)
+   if paddle.pos.z - paddle.width - ball.radius <= ball.pos.z <= paddle.pos.z + paddle.width + ball.radius and paddle.pos.y - paddle.height - ball.radius <= ball.pos.y <= paddle.pos.y + paddle.height + ball.radius and abs(paddle.pos.x - ball.pos.x) <= ball.radius:
+       ball.vel.x *= -res_coef
