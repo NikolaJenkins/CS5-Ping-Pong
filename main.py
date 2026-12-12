@@ -145,6 +145,12 @@ scene.autoscale = False  # Avoids changing the view automatically
 scene.forward = vec(0, -3, -2)  # Ask for a bird's-eye view of the scene...
 GRAVITY = 9.8
 
+user_bounce_count = 0
+computer_bounce_count = 0
+
+user_score = 0
+computer_score = 0
+
 # This is the "event loop" or "animation loop"
 # Each pass through the loop will animate one step in time, dt
 #
@@ -194,6 +200,21 @@ while True:
     if on_table_x and on_table_z and ball.pos.y <= table_surface_y and ball.vel.y < 0:
         ball.pos.y = table_surface_y
         bounce(ball, table.bounciness)
+        
+       # checks for double-bouncing 
+        if ball.pos.x < 0:
+            user_bounce_count += 1
+            computer_bounce_count = 0
+            if user_bounce_count >= 2:
+                point_scored(ball, "computer")
+                sleep(1)
+                
+        elif ball.pos.x > 0:
+            computer_bounce_count += 1
+            user_bounce_count = 0
+            if computer_bounce_count >= 2:
+                point_scored(ball, "user")
+                sleep(1)
 
     # Net collision
     within_net_z = abs(ball.pos.z) <= (net.half_width + ball.radius)
@@ -335,3 +356,24 @@ def paddle_bounce(ball, paddle, res_coef):
 #        ball.vel = (paddle.vel * paddle.mass + ball.vel * ball.mas + paddle.mass * res_coef * (paddle.vel - ball.vel)) / (paddle.mass + ball.mass)
    if paddle.pos.z - paddle.width - ball.radius <= ball.pos.z <= paddle.pos.z + paddle.width + ball.radius and paddle.pos.y - paddle.height - ball.radius <= ball.pos.y <= paddle.pos.y + paddle.height + ball.radius and abs(paddle.pos.x - ball.pos.x) <= ball.radius:
        ball.vel.x *= -res_coef
+
+def isoutofBounds(ball):
+    """Checks if the ball is out of the bounds of the table"""
+    return ball.pos.y < -0.3        # was: abs(ball.pos.y - table.pos.y) > 0 (always False)
+
+def point_scored(ball, scorer):
+    """Adds 1 point to scorer and resets the ball and paddles"""
+    if scorer == "user":
+        #user_score += 1
+        ball.pos = vec(-1.2, 0.3, 0)        
+        ball.vel = vec(2.0, 0.5, 0)
+    elif scorer == "computer":
+        #computer_score += 1
+        ball.pos = vec(1.2, 0.3, 0)       
+        ball.vel = vec(-2.0, 0.5, 0)
+        
+    user_bounce_count = 0   #resets bounce count to zero
+    computer_bounce_count = 0
+    
+    paddle_left.pos = vec(-1.4, 0.15, 0)    #resets paddle positions
+    paddle_right.pos = vec(1.4, 0.15, 0)
