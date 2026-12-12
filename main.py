@@ -88,8 +88,8 @@ def make_paddle(color_name = "blue", pos = vec(0, 0.15, 0), normal = vec(1, 0, 0
     paddle.bounciness = spec["bounciness"]
     paddle.spin_factor = spec["spin_factor"]
     paddle.vel = vec(0, 0, 0)
-#    paddle.orientation = normal / norm(normal)     
-    # in make_paddle
+#    paddle.orientation = normal / norm(normal)
+    # in make_paddleadd milestone files
     paddle.normal = norm(normal) # Direction the paddle face points   #changed (new field, was only a commented-out line)
     return paddle
 
@@ -174,12 +174,12 @@ while True:
     if paddle_left.pos.x < -1.8:
         paddle_left.pos.x = -1.8
 
-    
+
     # Apply gravity while airborne
     ball.vel.y -= GRAVITY * dt
 
     # removed: second gravity/bounce block (it applied gravity twice and bounced anywhere low)   #changed
-    """here it is:     
+    """here it is:
     if ball.pos.y > table.pos.y + ball.radius:
         ball.vel.y -= GRAVITY * dt
     else:
