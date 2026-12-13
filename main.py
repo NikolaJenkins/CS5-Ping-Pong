@@ -90,6 +90,7 @@ def make_paddle(color_name = "blue", pos = vec(0, 0.15, 0), orientation = vec(1,
     paddle.mass = paddle.weight / 1000.0
     paddle.bounciness = spec["bounciness"]
     paddle.spin_factor = spec["spin_factor"]
+    paddle.score = 0
     paddle.vel = vec(0, 0, 0)
 #    paddle.rotate(paddle.axis, angle = pi/2)
     return paddle
@@ -117,12 +118,22 @@ def make_ball(vertical_velocity = 10, side = "blue"):
     ball.radius = 0.02
     ball.mass = 0.0027
     ball.vel = start_vel
+    ball.hit_table = 0
     return ball
+
+def make_counter(player_points, ai_points):
+    display = text(
+        pos = vec(1.4, .5, -1),
+        text = f"Player: {player_points}\nComputer: {ai_points}",
+        billboard = True,
+        height = 0.1
+    )
 
 
 # to show the objects
-scene.range = 1.8
-scene.forward = vec(0, -1, -1.5)    # look down at the table from an angle
+scene.range = 1.5
+scene.forward = vec(1, -0.5, 0)    # look down at the table from an angle
+scene.autoscale = False  # Avoids changing the view automatically
 
 table = make_table()
 paddle_left = make_paddle("blue", pos = vec(-1.4, 0.15, 0), orientation = vec(1, 0, 0))
@@ -154,6 +165,8 @@ ground = box(size = vec(20, 1, 20),
              pos = vec(0, -1, 0),
              color = .4*vec(1, 1, 1))
 net = make_net(table)
+scene.title = f"Player: {paddle_left.score}\nComputer: {paddle_right.score}"
+#display = make_counter(player_points = 0, ai_points = 0)
 
 
 # +++ end of OBJECT_CREATION section
@@ -165,8 +178,6 @@ net = make_net(table)
 #
 RATE = 200                # The number of times the while loop runs each second   #changed (was 30)
 dt = 1.0/(1.0*RATE)      # The time step each time through the while loop
-scene.autoscale = False  # Avoids changing the view automatically
-scene.forward = vec(0, -3, -2)  # Ask for a bird's-eye view of the scene...
 GRAVITY = 9.8
 paddle_speed = 1.5                      # meters per second
 paddle_rot_speed = .05                   # radians per second
@@ -174,8 +185,6 @@ paddle_rot_speed = .05                   # radians per second
 user_bounce_count = 0
 computer_bounce_count = 0
 
-user_score = 0
-computer_score = 0
 
 # This is the "event loop" or "animation loop"
 # Each pass through the loop will animate one step in time, dt
@@ -187,19 +196,13 @@ while True:
     # smooth paddle movement: check which keys are held down right now   #changed (new block)
     keys = keysdown()
     if 'w' in keys or 'W' in keys or 'i' in keys or 'I' in keys or 'up' in keys:
-#        paddle_left.pos.z = paddle_left.pos.z - paddle_speed*dt
-        paddle_normal = get_normal(paddle_left)
         paddle_left.rotate(axis = paddle_left.axis, paddle_rot_speed)
         print(f"Rotating, paddle axis: {paddle_left.axis}, paddle vertical: {paddle_left.up}")
     if 's' in keys or 'S' in keys or 'k' in keys or 'K' in keys or 'down' in keys:
-#        paddle_left.pos.z = paddle_left.pos.z + paddle_speed*dt
-        paddle_normal = get_normal(paddle_left)
         paddle_left.rotate(axis = paddle_left.axis, -paddle_rot_speed)
     if 'a' in keys or 'A' in keys or 'j' in keys or 'J' in keys or 'left' in keys:
-#        paddle_left.pos.x = paddle_left.pos.x - paddle_speed*dt
         paddle_left.rotate(axis = paddle_left.up, paddle_rot_speed)
     if 'd' in keys or 'D' in keys or 'l' in keys or 'L' in keys or 'right' in keys:
-#        paddle_left.pos.x = paddle_left.pos.x + paddle_speed*dt
         paddle_left.rotate(axis = paddle_left.up, -paddle_rot_speed)
     # +++ Start of PHYSICS UPDATES -- update all positions here, every time step
 
@@ -234,20 +237,20 @@ while True:
         ball.pos.y = table_surface_y
         bounce(ball, table.bounciness)
 
-       # checks for double-bouncing
-        if ball.pos.x < 0:
-            user_bounce_count += 1
-            computer_bounce_count = 0
-            if user_bounce_count >= 2:
-                point_scored(ball, "computer")
-                sleep(1)
-
-        elif ball.pos.x > 0:
-            computer_bounce_count += 1
-            user_bounce_count = 0
-            if computer_bounce_count >= 2:
-                point_scored(ball, "user")
-                sleep(1)
+#       # checks for double-bouncing
+#        if ball.pos.x < 0:
+#            user_bounce_count += 1
+#            computer_bounce_count = 0
+#            if user_bounce_count >= 2:
+#                point_scored(ball, "computer")
+#                sleep(1)
+#
+#        elif ball.pos.x > 0:
+#            computer_bounce_count += 1
+#            user_bounce_count = 0
+#            if computer_bounce_count >= 2:
+#                point_scored(ball, "user")
+#                sleep(1)
 
     # Net collision
     within_net_z = abs(ball.pos.z) <= (net.half_width + ball.radius)
@@ -321,7 +324,7 @@ def keyup_fun(event):
 def click_fun(event):
     """This function is called each time the mouse is held down."""
     print("event is", event.event, event.which)
-    paddle_left.pos.x = clamp(-2.8, 0, scene.mouse.pos.x)
+    paddle_left.pos.y = clamp(0, 1, scene.mouse.pos.y)
     paddle_left.pos.z = clamp(-2, 2, scene.mouse.pos.z)
     print(f"mouse position: {scene.mouse.pos}")
 
@@ -486,17 +489,17 @@ def bounce(ball, bounciness = 0.88):
     else:
         ball.vel.y = 0
 
-def paddle_bounce(ball, paddle, res_coef):
-   """Paddle collisions!
-      Ball must have a .vel field and a .pos field.
-      Paddle must have a .vel field, a .pos field, and a .angle field
-   """
-   # start simple dude
-#    paddle_space = [paddle_pos - dot(paddle.size, paddle.normal) / 2, paddle_pos + dot(paddle.size, paddle.normal)]
-#    if mag(ball.pos - paddle.pos) < ball.radius:
-#        ball.vel = (paddle.vel * paddle.mass + ball.vel * ball.mas + paddle.mass * res_coef * (paddle.vel - ball.vel)) / (paddle.mass + ball.mass)
-   if paddle.pos.z - paddle.width - ball.radius <= ball.pos.z <= paddle.pos.z + paddle.width + ball.radius and paddle.pos.y - paddle.height - ball.radius <= ball.pos.y <= paddle.pos.y + paddle.height + ball.radius and abs(paddle.pos.x - ball.pos.x) <= ball.radius:
-       ball.vel.x *= -res_coef
+#def paddle_bounce(ball, paddle, res_coef):
+#   """Paddle collisions!
+#      Ball must have a .vel field and a .pos field.
+#      Paddle must have a .vel field, a .pos field, and a .angle field
+#   """
+#   # start simple dude
+##    paddle_space = [paddle_pos - dot(paddle.size, paddle.normal) / 2, paddle_pos + dot(paddle.size, paddle.normal)]
+##    if mag(ball.pos - paddle.pos) < ball.radius:
+##        ball.vel = (paddle.vel * paddle.mass + ball.vel * ball.mas + paddle.mass * res_coef * (paddle.vel - ball.vel)) / (paddle.mass + ball.mass)
+#   if paddle.pos.z - paddle.width - ball.radius <= ball.pos.z <= paddle.pos.z + paddle.width + ball.radius and paddle.pos.y - paddle.height - ball.radius <= ball.pos.y <= paddle.pos.y + paddle.height + ball.radius and abs(paddle.pos.x - ball.pos.x) <= ball.radius:
+#       ball.vel.x *= -res_coef
 
 def isoutofBounds(ball):
     """Checks if the ball is out of the bounds of the table"""
@@ -505,13 +508,15 @@ def isoutofBounds(ball):
 def point_scored(ball, scorer):
     """Adds 1 point to scorer and resets the ball and paddles"""
     if scorer == "user":
-        #user_score += 1
-        ball.pos = vec(-1.2, 0.3, 0)
-        ball.vel = vec(2.0, 0.5, 0)
+        paddle_left.score = paddle_left.score + 1
+        scene.title = f"Player: {paddle_left.score}\nComputer: {paddle_right.score}"
+        ball.pos = vec(-1.4, 0.3, 0)
+        ball.vel = vec(0, 5, 0)
     elif scorer == "computer":
-        #computer_score += 1
-        ball.pos = vec(1.2, 0.3, 0)
-        ball.vel = vec(-2.0, 0.5, 0)
+        paddle_right.score = paddle_right.score + 1
+        scene.title = f"Player: {paddle_left.score}\nComputer: {paddle_right.score}"
+        ball.pos = vec(1.4, 0.3, 0)
+        ball.vel = vec(0, 5, 0)
 
     user_bounce_count = 0   #resets bounce count to zero
     computer_bounce_count = 0
