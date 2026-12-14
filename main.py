@@ -13,6 +13,7 @@ GlowScript 3.2 VPython
 scene.bind('keydown', keydown_fun)     # Function for key presses
 scene.bind('keyup', keyup_fun)         # Function for key releases   #changed (new line)
 scene.bind('mousemove', click_fun)         # Function for mouse clicks
+scene.bind('mouseup', click_release_fun)
 scene.background = 0.8*vec(1, 1, 1)    # Light gray (0.8 out of 1.0)
 scene.width = 640                      # Make the 3D canvas larger
 scene.height = 480
@@ -118,48 +119,21 @@ def make_ball(vertical_velocity = 10, side = "blue"):
     ball.radius = 0.02
     ball.mass = 0.0027
     ball.vel = start_vel
-    ball.hit_table = 0
+    ball.hit_count = 0
     return ball
 
-def make_counter(player_points, ai_points):
-    display = text(
-        pos = vec(1.4, .5, -1),
-        text = f"Player: {player_points}\nComputer: {ai_points}",
-        billboard = True,
-        height = 0.1
-    )
-
-
 # to show the objects
-scene.range = 1.5
-scene.forward = vec(1, -0.5, 0)    # look down at the table from an angle
+#scene.center = vec(0, -.5, 0)
+scene.range = 1.8
+scene.forward = vec(1, -0.25, 0)    # look down at the table from an angle
 scene.autoscale = False  # Avoids changing the view automatically
 
 table = make_table()
 paddle_left = make_paddle("blue", pos = vec(-1.4, 0.15, 0), orientation = vec(1, 0, 0))
-#paddle_normal = get_normal(paddle_left)
-#print("left paddle vertical:", paddle_left.up)
-#print("left paddle axis:", paddle_left.axis)
-#print("left paddle normal:", paddle_normal)
 paddle_right = make_paddle("red", pos = vec(1.4, 0.15, 0), orientation = vec(-1, 0, 0))
 paddle_left.rotate(axis = paddle_left.up, angle = -pi/2)
 paddle_right.rotate(axis = paddle_right.up, angle = pi/2)
 paddle_right.rotate(axis = paddle_right.up, angle = -pi/6)
-#paddle_normal = get_normal(paddle_right)
-#print("Test")
-#test_matrix = [vec(0, 2, 0), vec(-2, 0, 0), vec(0, 0, 2)]
-#print("test matrix:", test_matrix)
-#test_inverse_matrix = inverse_matrix(test_matrix)
-#print("inversed matrix:", test_inverse_matrix)
-#test_vector = vec(5, 2, 0)
-#transformed_vector = linear_transformation(test_matrix, test_vector)
-#reversed_transformation = linear_transformation(inverse_matrix, transformed_vector)
-#print("Original vector:", test_vector)
-#print("transformed vector:", transformed_vector)
-#print("reversed transformed vector:", reversed_transformation)
-#print("right paddle vertical:", paddle_right.up)
-#print("right paddle axis:", paddle_right.axis)
-#print("right paddle normal:", paddle_normal)
 ball = make_ball(side = "blue")
 ground = box(size = vec(20, 1, 20),
              pos = vec(0, -1, 0),
@@ -181,6 +155,8 @@ dt = 1.0/(1.0*RATE)      # The time step each time through the while loop
 GRAVITY = 9.8
 paddle_speed = 1.5                      # meters per second
 paddle_rot_speed = .05                   # radians per second
+MOUSE_SENSITIVITY = 1.5
+scene.mouse.held = False
 
 user_bounce_count = 0
 computer_bounce_count = 0
@@ -204,10 +180,22 @@ while True:
         paddle_left.rotate(axis = paddle_left.up, paddle_rot_speed)
     if 'd' in keys or 'D' in keys or 'l' in keys or 'L' in keys or 'right' in keys:
         paddle_left.rotate(axis = paddle_left.up, -paddle_rot_speed)
+
+    # smooth mouse movement: check mouse position constantly
+    if scene.mouse.held == True:
+        mouse_pos = scene.mouse.pos
+        target_pos_y = clamp(-.75, 1, mouse_pos.y)
+        paddle_left.vel.y = 2 * MOUSE_SENSITIVITY * target_pos_y - paddle_left.pos.y
+        target_pos_z = clamp(-1.5, 1.5, mouse_pos.z)
+        paddle_left.vel.z = MOUSE_SENSITIVITY * target_pos_z - paddle_left.pos.z - .25 * paddle_left.vel.z
+    else:
+        paddle_left.vel = vec(0, 0, 0)
+
     # +++ Start of PHYSICS UPDATES -- update all positions here, every time step
 
     ball.pos = ball.pos + ball.vel*dt       # Update the ball's position
-    paddle_left.pos = paddle_left.pos + paddle_left.vel * dt   # update the paddle's position
+    paddle_left.pos.y = clamp(-.5, 1, paddle_left.pos.y + paddle_left.vel.y * dt)   # update the paddle's position
+    paddle_left.pos.z = clamp(-1, 1, paddle_left.pos.z + paddle_left.vel.z * dt)
 #    paddle_right.pos = paddle_right.pos + paddle_right.vel * dt
     simple_ai(ball, paddle_right)
 
@@ -263,8 +251,8 @@ while True:
         ball.vel.x *= -0.6
 
     # Paddle collisions
-    paddle_bounce(ball, paddle_left, 1)
-    paddle_bounce(ball, paddle_right, 1)
+    paddle_bounce(ball, paddle_left, 1.2)
+    paddle_bounce(ball, paddle_right, 1.2)
 
     # +++ End of COLLISIONS
 
@@ -320,15 +308,20 @@ def keyup_fun(event):
     """This function is called each time a key is released."""
     paddle_left.vel = vec(0, 0, 0)
 
-
 def click_fun(event):
     """This function is called each time the mouse is held down."""
     print("event is", event.event, event.which)
-    paddle_left.pos.y = clamp(0, 1, scene.mouse.pos.y)
-    paddle_left.pos.z = clamp(-2, 2, scene.mouse.pos.z)
+    scene.mouse.held = True
+#    target_pos_y = clamp(0, 1, scene.mouse.pos.y)
+#    paddle_left.vel.y = 1.5 * MOUSE_SENSITIVITY * target_pos_y - paddle_left.pos.y
+#    target_pos_z = clamp(-2, 2, scene.mouse.pos.z)
+#    paddle_left.vel.z = MOUSE_SENSITIVITY * target_pos_z - paddle_left.pos.z
     print(f"mouse position: {scene.mouse.pos}")
 
-
+def click_release_fun(event):
+    """Called when the mouse is released."""
+#    paddle_left.vel = vec(0, 0, 0)
+    scene.mouse.held = False
 # +++ End of EVENT-HANDLING section
 
 
@@ -351,29 +344,6 @@ def randint(low, hi):
     LEN = int(hi) - int(low) + 1.
     randvalue = LEN*random() + int(low)
     return int(randvalue)
-
-#def paddle_bounce(ball, paddle, bounciness):
-#    """Paddle collision using momentum transfer and bounciness."""
-#    if bounciness is None:
-#        bounciness = paddle.bounciness
-#
-#    half_x = max(paddle.size.x / 2.0, 0.02)
-#    half_y = paddle.size.y / 2.0
-#    half_z = paddle.size.z / 2.0
-#
-#    hit_x = abs(ball.pos.x - paddle.pos.x) <= (half_x + ball.radius)
-#    hit_y = abs(ball.pos.y - paddle.pos.y) <= (half_y + ball.radius)
-#    hit_z = abs(ball.pos.z - paddle.pos.z) <= (half_z + ball.radius)
-#
-#    if hit_x and hit_y and hit_z:
-#        # Push ball outside the paddle face along the paddle's normal direction
-#        sign = 1.0 if (ball.pos.x - paddle.pos.x) >= 0 else -1.0
-#        ball.pos.x = paddle.pos.x + sign * (half_x + ball.radius)
-#        ball.vel = (paddle.vel * paddle.mass + ball.vel * ball.mass + paddle.mass * bounciness * (paddle.vel - ball.vel)) / (paddle.mass + ball.mass)
-#        if ball.hit_by == "blue" or ball.hit_by == None:
-#            ball.hit_by = "red"
-#        if ball.hit_by == "red":
-#            ball.hit_by = "blue"
 
 def paddle_bounce(ball, paddle, bounciness):
     """Paddle collision using momentum transfer and bounciness."""
@@ -400,8 +370,8 @@ def paddle_bounce(ball, paddle, bounciness):
         transformed_paddle_vel = linear_transformation(paddle_vectors, paddle.vel)
 #        sign = 1.0 if (ball.pos.x - paddle.pos.x) >= 0 else -1.0
 #        ball.pos.x = paddle.pos.x + sign * (half_x + ball.radius)
-#        transformed_ball_vel = (transformed_ball_vel * paddle.mass + transformed_ball_vel * ball.mass + paddle.mass * bounciness * (transformed_paddle_vel - transformed_ball_vel)) / (paddle.mass + ball.mass)
         transformed_ball_vel.y = -bounciness * transformed_ball_vel.y
+#        transformed_ball_vel = (transformed_ball_vel * paddle.mass + transformed_ball_vel * ball.mass + paddle.mass * bounciness * (transformed_paddle_vel - transformed_ball_vel)) / (paddle.mass + ball.mass)
         transformed_ball_vel_reversed = linear_transformation(paddle_vectors_inverse, transformed_ball_vel)
         ball.vel = transformed_ball_vel_reversed
 
@@ -410,7 +380,7 @@ def paddle_bounce(ball, paddle, bounciness):
         if ball.hit_by == "red":
             ball.hit_by = "blue"
 
-def simple_ai(ball, paddle):
+def simple_ai(ball, paddle, ):
     """tells opp paddle to go to ball location"""
     paddle.pos.y = ball.pos.y
     paddle.pos.z = ball.pos.z
@@ -488,18 +458,6 @@ def bounce(ball, bounciness = 0.88):
             ball.hit_side = "right"
     else:
         ball.vel.y = 0
-
-#def paddle_bounce(ball, paddle, res_coef):
-#   """Paddle collisions!
-#      Ball must have a .vel field and a .pos field.
-#      Paddle must have a .vel field, a .pos field, and a .angle field
-#   """
-#   # start simple dude
-##    paddle_space = [paddle_pos - dot(paddle.size, paddle.normal) / 2, paddle_pos + dot(paddle.size, paddle.normal)]
-##    if mag(ball.pos - paddle.pos) < ball.radius:
-##        ball.vel = (paddle.vel * paddle.mass + ball.vel * ball.mas + paddle.mass * res_coef * (paddle.vel - ball.vel)) / (paddle.mass + ball.mass)
-#   if paddle.pos.z - paddle.width - ball.radius <= ball.pos.z <= paddle.pos.z + paddle.width + ball.radius and paddle.pos.y - paddle.height - ball.radius <= ball.pos.y <= paddle.pos.y + paddle.height + ball.radius and abs(paddle.pos.x - ball.pos.x) <= ball.radius:
-#       ball.vel.x *= -res_coef
 
 def isoutofBounds(ball):
     """Checks if the ball is out of the bounds of the table"""
