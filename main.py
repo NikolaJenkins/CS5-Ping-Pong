@@ -225,20 +225,20 @@ while True:
         ball.pos.y = table_surface_y
         bounce(ball, table.bounciness)
 
-#       # checks for double-bouncing
-#        if ball.pos.x < 0:
-#            user_bounce_count += 1
-#            computer_bounce_count = 0
-#            if user_bounce_count >= 2:
-#                point_scored(ball, "computer")
-#                sleep(1)
-#
-#        elif ball.pos.x > 0:
-#            computer_bounce_count += 1
-#            user_bounce_count = 0
-#            if computer_bounce_count >= 2:
-#                point_scored(ball, "user")
-#                sleep(1)
+       # checks for double-bouncing
+        if ball.pos.x < 0:
+            user_bounce_count += 1
+            computer_bounce_count = 0
+            if user_bounce_count >= 2:
+                point_scored(ball, "computer")
+                sleep(1)
+
+        elif ball.pos.x > 0:
+            computer_bounce_count += 1
+            user_bounce_count = 0
+            if computer_bounce_count >= 2:
+                point_scored(ball, "user")
+                sleep(1)
 
     # Net collision
     within_net_z = abs(ball.pos.z) <= (net.half_width + ball.radius)
@@ -468,12 +468,12 @@ def point_scored(ball, scorer):
     if scorer == "user":
         paddle_left.score = paddle_left.score + 1
         scene.title = f"Player: {paddle_left.score}\nComputer: {paddle_right.score}"
-        ball.pos = vec(-1.4, 0.3, 0)
+        ball.pos = vec(-1.4, .5, 0)
         ball.vel = vec(0, 5, 0)
     elif scorer == "computer":
         paddle_right.score = paddle_right.score + 1
         scene.title = f"Player: {paddle_left.score}\nComputer: {paddle_right.score}"
-        ball.pos = vec(1.4, 0.3, 0)
+        ball.pos = vec(1.4, .5, 0)
         ball.vel = vec(0, 5, 0)
 
     user_bounce_count = 0   #resets bounce count to zero
